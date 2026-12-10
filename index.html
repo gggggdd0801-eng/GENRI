@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self'">
+  <meta name="theme-color"  content="#f5f6f2">
+  <meta name="description" content="身近な道具のしくみを残す、自分だけの知識図鑑。">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <link rel="stylesheet" href="./app.css">
+  <title>GENRI（原理） | マイ道具図鑑</title>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell head-inner">
+      <a class="brand" href="#home" aria-label="GENRI ホーム">
+        <img src="./icon-192.png" width="38" height="38" alt="">
+        <span><strong>GENRI</strong><small>原理 / 道具の知識図鑑</small></span>
+      </a>
+      <span class="version" aria-label="バージョン0.1">v0.1</span>
+    </div>
+  </header>
+  <div id="storage-banner" class="shell storage-banner" role="alert" hidden></div>
+  <main id="view" class="shell content" tabindex="-1"><p class="muted">図鑑を読み込み中…</p></main>
+  <nav class="dock" aria-label="メインナビゲーション">
+    <div class="shell dock-inner">
+      <a href="#home" id="tab-home"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10.8 12 3l9 7.8M5.5 9.5V21h13V9.5M10 21v-6h4v6"/></svg><span>ホーム</span></a>
+      <a href="#library" id="tab-library"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5.5h6.5a2 2 0 0 1 2 2V21a4 4 0 0 0-3-1.4H4zM12.5 7.5a2 2 0 0 1 2-2H21v14.1h-5.5a4 4 0 0 0-3 1.4M7 9h2.2M7 13h2.2M16 9h2M16 13h2"/></svg><span>図鑑</span></a>
+      <a href="#settings" id="tab-settings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>設定</span></a>
+    </div>
+  </nav>
+  <div id="toast" role="status" class="toast" hidden></div>
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title">
+    <div class="dialog-body">
+      <h2 id="confirm-title"></h2><p id="confirm-text"></p>
+      <form method="dialog" class="dialog-actions">
+        <button class="button secondary" value="cancel" autofocus>キャンセル</button>
+        <button class="button primary" id="confirm-action" value="confirm"></button>
+      </form>
+    </div>
+  </dialog>
+  <noscript><p class="shell">GENRIを使うにはJavaScriptを有効にしてください。</p></noscript>
+  <script src="./store.js" defer></script>
+  <script src="./app.js" defer></script>
+</body>
+</html>
