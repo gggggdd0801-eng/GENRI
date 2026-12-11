@@ -6,7 +6,7 @@ preview_urls = false
 
 [vars]
 GENRI_ORIGIN = "https://gggggdd0801-eng.github.io"
-OPENAI_MODEL = "gpt-5-mini"
+OPENAI_MODEL = "gpt-6-luna"
 
 [[ratelimits]]
 name = "GENRI_RATE"
