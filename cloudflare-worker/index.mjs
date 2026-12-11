@@ -1,3 +1,5 @@
+import {photoPreviewAssets} from './photo-preview-assets.mjs';
+import {PHOTO_REQUEST_LIMIT,acceptedPhoto,makePhotoRequest,extractIdentification} from './photo-identify.mjs';
 const encoder = new TextEncoder();
 const DEFAULT_MODEL = 'gpt-6-luna';
 const RETIRED_MODELS = new Set(['gpt-5-mini','gpt-5-mini-2025-08-07']);
@@ -24,7 +26,7 @@ async function sameAccess(a,b){
   let x=0;for(let i=0;i<32;i++)x|=da[i]^db[i];
   return x===0;
 }
-async function readSmallJSON(request){
+async function readSmallJSON(request,limit=1600){
   const reader=request.body?.getReader();
   if(!reader)throw new Error();
   const decoder=new TextDecoder();
@@ -33,7 +35,7 @@ async function readSmallJSON(request){
     const {value,done}=await reader.read();
     if(done) break;
     len+=value.byteLength;
-    if(len>1600){await reader.cancel();throw new Error();}
+    if(len>limit){await reader.cancel();throw new Error();}
     text+=decoder.decode(value,{stream:true});
   }
   return JSON.parse(text+decoder.decode());
@@ -68,7 +70,7 @@ async function classifyProvider(response){
   let err;
   try{err=(await response.json())?.error;}catch{}
   const code=err?.code;
-  if(['insufficient_quota','credit_balance_exhausted','billing_hard_limit_reached'].includes(code)||err?.type==='insufficient_quota')
+  if(['insufficient_quota','credit_balance_exhausted','billing_hard_limit_reached','api_key_spend_limit_exceeded'].includes(code)||err?.type==='insufficient_quota')
     return 'api_quota';
   if(code==='model_not_found'||response.status===403||response.status===404)return 'api_access';
   if(response.status===401)return 'api_auth';
@@ -90,8 +92,18 @@ export default {
       'content-security-policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"}
     });
   }
+  if(request.method==='GET'&&url.origin===DIAG_ORIGIN&&Object.hasOwn(photoPreviewAssets,path)){
+    const asset=photoPreviewAssets[path];
+    return new Response(asset.body,{headers:{
+      'content-type':asset.type,'cache-control':'no-store','pragma':'no-cache','x-content-type-options':'nosniff',
+      'x-robots-tag':'noindex, nofollow','referrer-policy':'no-referrer',
+      'content-security-policy':"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    }});
+  }
   const diagnostic=path==='/setup-check/run'&&url.origin===DIAG_ORIGIN;
-  if(!origin||!(diagnostic?origin===DIAG_ORIGIN:path==='/research'&&origin===env.GENRI_ORIGIN))
+  const photoRoute=path==='/setup-check/photo/run'&&url.origin===DIAG_ORIGIN;
+  const detailed=diagnostic||photoRoute;
+  if(!origin||!(detailed?origin===DIAG_ORIGIN:path==='/research'&&origin===env.GENRI_ORIGIN))
     return new Response(null,{status:404,headers:{'cache-control':'no-store'}});
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{...headers(origin),'access-control-allow-methods':'POST','access-control-allow-headers':'content-type, x-genri-access','access-control-max-age':'600'}});
   if(request.method!=='POST')return answer(origin,405,{error:'method'});
@@ -100,8 +112,13 @@ export default {
   const code=request.headers.get('x-genri-access')||'';
   if(!validAccess(code)||!await sameAccess(code,env.GENRI_ACCESS_CODE)) return answer(origin,401,{error:'code'});
   if(!request.headers.get('content-type')?.toLowerCase().startsWith('application/json'))return answer(origin,400,{error:'input'});
-  let item;
-  try{
+  let item,photo;
+  if(photoRoute){
+    try{
+      photo=acceptedPhoto(await readSmallJSON(request,PHOTO_REQUEST_LIMIT));
+      if(!photo)return answer(origin,400,{error:'photo'});
+    }catch{return answer(origin,400,{error:'photo'});}
+  }else try{
     const body=await readSmallJSON(request);
     if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!['maker','model','name'].includes(k)))throw new Error();
     if(diagnostic&&Object.keys(body).length)throw new Error();
@@ -115,7 +132,7 @@ export default {
   try{
     if(!(await env.GENRI_RATE.limit({key:'genri-research'})).success)return answer(origin,429,{error:'limit'});
   }catch{return answer(origin,502,{error:diagnostic?'worker_limit':'provider'});}
-  const deadline=AbortSignal.timeout(diagnostic?65000:35000);
+  const deadline=AbortSignal.timeout(diagnostic?65000:photoRoute?40000:35000);
   const configuredModel=env.OPENAI_MODEL;
   const model=configuredModel&&!RETIRED_MODELS.has(configuredModel)?configuredModel:DEFAULT_MODEL;
   let response;
@@ -124,26 +141,32 @@ export default {
       // Workers supports manual redirects on this compatibility date. Never forward the API key.
       method:'POST',redirect:'manual',signal:deadline,
       headers:{'content-type':'application/json',authorization:'Bearer '+env.OPENAI_API_KEY},
-      body:JSON.stringify({model,store:false,max_output_tokens:1900,max_tool_calls:3,
+      body:JSON.stringify(photoRoute?makePhotoRequest(photo,model):{model,store:false,max_output_tokens:1900,max_tool_calls:3,
         instructions:INSTRUCTIONS,input:JSON.stringify(item),reasoning:{effort:'low'},
         tools:[{type:'web_search',search_context_size:'low'}],tool_choice:'required'})
     });
   }catch(e){
     const failure=deadline.aborted||e?.name==='TimeoutError'||e?.name==='AbortError'?'api_timeout':'api_connect';
-    return answer(origin,502,{error:diagnostic?failure:'provider'});
+    return answer(origin,502,{error:detailed?failure:'provider'});
   }
   if(response.status>=300&&response.status<400)
-    return answer(origin,502,{error:diagnostic?'api_redirect':'provider'});
+    return answer(origin,502,{error:detailed?'api_redirect':'provider'});
   if(!response.ok){
     const throttled=response.status===429;
-    const error=diagnostic?await classifyProvider(response):throttled?'provider_limit':'provider';
+    const reason=detailed?await classifyProvider(response):'';
+    const error=photoRoute&&reason==='api_quota'?'provider_quota':detailed?reason:throttled?'provider_limit':'provider';
     return answer(origin,throttled?429:502,{error});
   }
   try{
-    const data=extract(await response.json());
+    const body=await response.json();
+    if(photoRoute){
+      const identification=extractIdentification(body);
+      return identification?answer(origin,200,{identification}):answer(origin,422,{error:'unverified'});
+    }
+    const data=extract(body);
     return data?answer(origin,200,{research:data}):answer(origin,422,{error:'unverified'});
   }catch{
-    return answer(origin,502,{error:diagnostic?(deadline.aborted?'api_timeout':'api_reply'):'provider'});
+    return answer(origin,502,{error:detailed?(deadline.aborted?'api_timeout':'api_reply'):'provider'});
   }
  }
 };
