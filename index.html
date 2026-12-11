@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://*.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self'">
   <meta name="theme-color"  content="#f5f6f2">
   <meta name="description" content="身近な道具のしくみを残す、自分だけの知識図鑑。">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="icon" type="image/png" href="./icon-192.png">
-  <link rel="stylesheet" href="./app.css">
+  <link rel="stylesheet" href="./app-v02.css">
   <title>GENRI（原理） | マイ道具図鑑</title>
 </head>
 <body>
@@ -19,7 +19,7 @@
         <img src="./icon-192.png" width="38" height="38" alt="">
         <span><strong>GENRI</strong><small>原理 / 道具の知識図鑑</small></span>
       </a>
-      <span class="version" aria-label="バージョン0.1">v0.1</span>
+      <span class="version" aria-label="バージョン0.2">v0.2</span>
     </div>
   </header>
   <div id="storage-banner" class="shell storage-banner" role="alert" hidden></div>
@@ -42,7 +42,7 @@
     </div>
   </dialog>
   <noscript><p class="shell">GENRIを使うにはJavaScriptを有効にしてください。</p></noscript>
-  <script src="./store.js" defer></script>
-  <script src="./app.js" defer></script>
+  <script src="./store-v02.js" defer></script>
+  <script src="./app-v02.js" defer></script>
 </body>
 </html>

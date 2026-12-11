@@ -1,10 +1,10 @@
 'use strict';
-const CACHE = 'genri-shell-v0.1';
+const CACHE = 'genri-shell-v0.2';
 const SCOPE = self.registration.scope;
 const abs = path => new URL(path,SCOPE).href;
 const HOME = abs('./');
 const INDEX = abs('./index.html');
-const assets = ['./app.css','./app.js','./store.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'].map(abs);
+const assets = ['./app-v02.css','./app-v02.js','./store-v02.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'].map(abs);
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(CACHE);
