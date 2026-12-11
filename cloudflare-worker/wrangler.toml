@@ -1,10 +1,12 @@
-# This bootstrap deployment is intentionally usable without build-time secrets.
-# Configure OPENAI_API_KEY and GENRI_ACCESS_CODE later as Worker runtime Secrets.
 name = "genri-research"
 main = "index.mjs"
 compatibility_date = "2026-12-01"
 workers_dev = true
 preview_urls = false
+
+# The private configuration is managed at runtime, not passed to builds.
+[secrets]
+required = ["OPENAI_API_KEY", "GENRI_ACCESS_CODE"]
 
 [vars]
 GENRI_ORIGIN = "https://gggggdd0801-eng.github.io"
